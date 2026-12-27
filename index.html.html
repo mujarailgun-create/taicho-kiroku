@@ -1,0 +1,2288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="体調記録">
+<meta name="theme-color" content="#f6f6f3">
+<title>体調・気分・服薬の記録</title>
+<style>
+  :root {
+    --bg: #f6f6f3;
+    --card: #ffffff;
+    --text: #2b2e31;
+    --muted: #666c72;
+    --border: #dfe2dc;
+    --soft: #eef0eb;
+    --body-color: #3a7670;
+    --body-bg: #e7f1ef;
+    --mood-color: #556b8d;
+    --mood-bg: #e9eef5;
+    --morning-color: #678159;
+    --morning-bg: #ebf1e7;
+    --noon-color: #96773a;
+    --noon-bg: #f6f0e1;
+    --night-color: #556b8d;
+    --night-bg: #e9eef5;
+    --med-yes: #4d7c5d;
+    --med-yes-bg: #e7f2ea;
+    --med-part: #9c7b38;
+    --med-part-bg: #f6f0df;
+    --med-no: #8f5b5b;
+    --med-no-bg: #f4e9e9;
+    --sun: #9e5a5a;
+    --sat: #4f6c8d;
+    --accent: #3a7670;
+    --danger: #9c4a4a;
+    --radius: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .app {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 12px 12px 84px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 2px 10px;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .header-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--soft);
+    padding: 4px;
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    position: sticky;
+    top: 8px;
+    z-index: 20;
+  }
+
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 6px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .tab-btn.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  .panel {
+    display: none;
+  }
+
+  .panel.active {
+    display: block;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* カレンダー */
+  .cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 6px;
+  }
+
+  .cal-month {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .cal-nav {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn-sm {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 13px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    min-height: 36px;
+  }
+
+  .btn-sm:active {
+    background: var(--soft);
+  }
+
+  .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .cal-weekdays .sun { color: var(--sun); }
+  .cal-weekdays .sat { color: var(--sat); }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+
+  .cal-cell {
+    border: 1px solid transparent;
+    background: #fafaf8;
+    border-radius: 9px;
+    min-height: 60px;
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    color: var(--text);
+    position: relative;
+  }
+
+  .cal-cell.empty {
+    background: transparent;
+    cursor: default;
+  }
+
+  .cal-cell.today {
+    border-color: #b7c6c2;
+    background: #f1f6f4;
+  }
+
+  .cal-cell.selected {
+    border: 2px solid var(--accent);
+    background: var(--body-bg);
+  }
+
+  .cal-day-num {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .cal-cell.sun .cal-day-num { color: var(--sun); }
+  .cal-cell.sat .cal-day-num { color: var(--sat); }
+
+  .cal-marks {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+  }
+
+  .cal-scores {
+    display: flex;
+    gap: 2px;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .score-pill {
+    padding: 1px 3px;
+    border-radius: 4px;
+  }
+
+  .score-pill.body {
+    background: var(--body-bg);
+    color: var(--body-color);
+  }
+
+  .score-pill.mood {
+    background: var(--mood-bg);
+    color: var(--mood-color);
+  }
+
+  .cal-submarks {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    min-height: 8px;
+  }
+
+  .dot-med {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .dot-med.yes { background: var(--med-yes); }
+  .dot-med.part { background: var(--med-part); }
+  .dot-med.no { background: var(--med-no); }
+
+  .dot-memo {
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: #8a8f96;
+    display: inline-block;
+  }
+
+  .cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* 入力フォーム */
+  .date-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    gap: 6px;
+  }
+
+  .date-label {
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    flex: 1;
+  }
+
+  .sample-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--med-part);
+    background: var(--med-part-bg);
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .field {
+    margin-bottom: 14px;
+  }
+
+  .field-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    gap: 8px;
+  }
+
+  .field-hint {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .scale-guide {
+    font-size: 12px;
+    color: var(--muted);
+    margin: -2px 0 8px;
+  }
+
+  .rating-group {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  .rating-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: 10px;
+    padding: 8px 2px;
+    min-height: 54px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: var(--text);
+  }
+
+  .rating-btn.compact {
+    min-height: 44px;
+    padding: 6px 2px;
+  }
+
+  .rating-btn .num {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .rating-btn .txt {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .rating-btn.active-body {
+    border-color: var(--body-color);
+    background: var(--body-bg);
+    color: var(--body-color);
+  }
+
+  .rating-btn.active-body .txt {
+    color: var(--body-color);
+    font-weight: 600;
+  }
+
+  .rating-btn.active-morning {
+    border-color: var(--morning-color);
+    background: var(--morning-bg);
+    color: var(--morning-color);
+  }
+
+  .rating-btn.active-noon {
+    border-color: var(--noon-color);
+    background: var(--noon-bg);
+    color: var(--noon-color);
+  }
+
+  .rating-btn.active-night {
+    border-color: var(--night-color);
+    background: var(--night-bg);
+    color: var(--night-color);
+  }
+
+  .mood-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mood-row {
+    display: grid;
+    grid-template-columns: 34px repeat(5, 1fr);
+    gap: 5px;
+    align-items: center;
+  }
+
+  .mood-slot-label {
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    padding: 4px 0;
+    border-radius: 6px;
+  }
+
+  .mood-slot-label.morning { color: var(--morning-color); background: var(--morning-bg); }
+  .mood-slot-label.noon { color: var(--noon-color); background: var(--noon-bg); }
+  .mood-slot-label.night { color: var(--night-color); background: var(--night-bg); }
+
+  .legacy-note {
+    font-size: 12px;
+    color: var(--med-part);
+    margin-top: 6px;
+  }
+
+  .med-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .med-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 10px 6px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .med-btn.active-yes {
+    border-color: var(--med-yes);
+    background: var(--med-yes-bg);
+    color: var(--med-yes);
+  }
+
+  .med-btn.active-part {
+    border-color: var(--med-part);
+    background: var(--med-part-bg);
+    color: var(--med-part);
+  }
+
+  .med-btn.active-no {
+    border-color: var(--med-no);
+    background: var(--med-no-bg);
+    color: var(--med-no);
+  }
+
+  textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text);
+    background: #fcfcfb;
+    resize: vertical;
+  }
+
+  textarea:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+    background: #ffffff;
+  }
+
+  .actions-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-primary {
+    flex: 1;
+    border: none;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 12px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    min-height: 46px;
+  }
+
+  .btn-primary:active {
+    opacity: 0.9;
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    min-height: 46px;
+  }
+
+  .btn-danger {
+    border: 1px solid #dcc4c4;
+    background: var(--med-no-bg);
+    color: var(--danger);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    min-height: 46px;
+  }
+
+  .status-msg {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--accent);
+    min-height: 20px;
+  }
+
+  /* グラフ */
+  .range-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .range-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 4px;
+    border-radius: 8px;
+    cursor: pointer;
+    min-height: 38px;
+  }
+
+  .range-btn.active {
+    border-color: var(--accent);
+    background: var(--body-bg);
+    color: var(--accent);
+  }
+
+  .mode-switch {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    background: var(--soft);
+    padding: 4px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 6px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+
+  .mode-btn.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .summary-box {
+    background: #fafaf8;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  .summary-box .label {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .summary-box .val {
+    font-size: 17px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .summary-box .sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 1px;
+    min-height: 15px;
+  }
+
+  .hollow-swatch {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border: 2px solid var(--mood-color);
+    background: #ffffff;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+
+  .chart-wrap {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .chart-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 14px;
+    margin: 10px 0 6px;
+    color: var(--text);
+  }
+
+  .line-swatch {
+    display: inline-block;
+    width: 18px;
+    height: 3px;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+
+  .memo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .memo-item {
+    border-left: 3px solid var(--border);
+    padding: 4px 0 4px 10px;
+    font-size: 14px;
+  }
+
+  .memo-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .empty-note {
+    font-size: 14px;
+    color: var(--muted);
+    padding: 12px 0;
+  }
+
+  /* Gemini共有・管理 */
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .check-row input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+  }
+
+  .share-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 4px 0 6px;
+  }
+
+  .preview-box {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 13px;
+    min-height: 180px;
+    background: #fafaf8;
+  }
+
+  .stack-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .notice {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  .footer-note {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    padding: 8px 4px;
+    line-height: 1.6;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    margin-top: 8px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 7px 6px;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    background: #fafaf8;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>体調・気分・服薬の記録</h1>
+      <div class="header-sub" id="recordCountLabel">記録：0日分</div>
+    </div>
+    <button type="button" class="btn-sm" id="jumpTodayBtn">今日</button>
+  </header>
+
+  <nav class="tabs" aria-label="画面切り替え">
+    <button type="button" class="tab-btn active" data-tab="calendar">カレンダー</button>
+    <button type="button" class="tab-btn" data-tab="graph">グラフ</button>
+    <button type="button" class="tab-btn" data-tab="share">共有・管理</button>
+  </nav>
+
+  <!-- カレンダー＆入力タブ -->
+  <section class="panel active" id="panel-calendar">
+    <div class="card">
+      <div class="cal-header">
+        <div class="cal-month" id="calMonthLabel"></div>
+        <div class="cal-nav">
+          <button type="button" class="btn-sm" id="prevMonthBtn" aria-label="前の月">前月</button>
+          <button type="button" class="btn-sm" id="nextMonthBtn" aria-label="次の月">翌月</button>
+        </div>
+      </div>
+      <div class="cal-weekdays">
+        <span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-legend">
+        <span class="legend-item"><span class="score-pill body">体</span> 体調</span>
+        <span class="legend-item"><span class="score-pill mood">気</span> 気分(日平均)</span>
+        <span class="legend-item"><span class="dot-med yes"></span> 服薬済</span>
+        <span class="legend-item"><span class="dot-med part"></span> 一部</span>
+        <span class="legend-item"><span class="dot-med no"></span> 未服薬</span>
+        <span class="legend-item"><span class="dot-memo"></span> 備考あり</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="date-bar">
+        <button type="button" class="btn-sm" id="prevDayBtn" aria-label="前の日">前日</button>
+        <div class="date-label" id="selectedDateLabel"></div>
+        <button type="button" class="btn-sm" id="nextDayBtn" aria-label="次の日">翌日</button>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>体調</span>
+          <span class="field-hint">1:とてもつらい 〜 5:とても良い</span>
+        </div>
+        <div class="rating-group" id="bodyGroup">
+          <button type="button" class="rating-btn" data-val="1"><span class="num">1</span><span class="txt">とても<br>つらい</span></button>
+          <button type="button" class="rating-btn" data-val="2"><span class="num">2</span><span class="txt">つらい</span></button>
+          <button type="button" class="rating-btn" data-val="3"><span class="num">3</span><span class="txt">ふつう</span></button>
+          <button type="button" class="rating-btn" data-val="4"><span class="num">4</span><span class="txt">良い</span></button>
+          <button type="button" class="rating-btn" data-val="5"><span class="num">5</span><span class="txt">とても<br>良い</span></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>気分の落ち込み（朝・昼・晩）</span>
+          <span class="field-hint">再タップで解除</span>
+        </div>
+        <div class="scale-guide">1:落ち込み強い ／ 2:やや落ち込み ／ 3:ふつう ／ 4:安定 ／ 5:良い</div>
+        <div class="mood-rows">
+          <div class="mood-row" id="moodMorningGroup">
+            <div class="mood-slot-label morning">朝</div>
+            <button type="button" class="rating-btn compact" data-val="1"><span class="num">1</span></button>
+            <button type="button" class="rating-btn compact" data-val="2"><span class="num">2</span></button>
+            <button type="button" class="rating-btn compact" data-val="3"><span class="num">3</span></button>
+            <button type="button" class="rating-btn compact" data-val="4"><span class="num">4</span></button>
+            <button type="button" class="rating-btn compact" data-val="5"><span class="num">5</span></button>
+          </div>
+          <div class="mood-row" id="moodNoonGroup">
+            <div class="mood-slot-label noon">昼</div>
+            <button type="button" class="rating-btn compact" data-val="1"><span class="num">1</span></button>
+            <button type="button" class="rating-btn compact" data-val="2"><span class="num">2</span></button>
+            <button type="button" class="rating-btn compact" data-val="3"><span class="num">3</span></button>
+            <button type="button" class="rating-btn compact" data-val="4"><span class="num">4</span></button>
+            <button type="button" class="rating-btn compact" data-val="5"><span class="num">5</span></button>
+          </div>
+          <div class="mood-row" id="moodNightGroup">
+            <div class="mood-slot-label night">晩</div>
+            <button type="button" class="rating-btn compact" data-val="1"><span class="num">1</span></button>
+            <button type="button" class="rating-btn compact" data-val="2"><span class="num">2</span></button>
+            <button type="button" class="rating-btn compact" data-val="3"><span class="num">3</span></button>
+            <button type="button" class="rating-btn compact" data-val="4"><span class="num">4</span></button>
+            <button type="button" class="rating-btn compact" data-val="5"><span class="num">5</span></button>
+          </div>
+        </div>
+        <div class="legacy-note" id="legacyMoodNote" style="display:none;"></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>薬を飲んだか</span>
+          <span class="field-hint">再タップで解除</span>
+        </div>
+        <div class="med-group" id="medGroup">
+          <button type="button" class="med-btn" data-val="yes">飲んだ</button>
+          <button type="button" class="med-btn" data-val="part">一部飲んだ</button>
+          <button type="button" class="med-btn" data-val="no">飲んでない</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>備考</span>
+          <span class="field-hint">その日に思ったこと・睡眠・きっかけなど</span>
+        </div>
+        <textarea id="memoInput" rows="3" placeholder="特別に書いておきたいことがあれば入力"></textarea>
+      </div>
+
+      <div class="actions-row">
+        <button type="button" class="btn-primary" id="saveEntryBtn">この日の記録を保存</button>
+        <button type="button" class="btn-danger" id="deleteEntryBtn">削除</button>
+      </div>
+      <div class="status-msg" id="entryStatus" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- グラフタブ -->
+  <section class="panel" id="panel-graph">
+    <div class="card">
+      <div class="card-title">
+        <span>推移グラフ</span>
+        <span class="field-hint" id="graphPeriodLabel"></span>
+      </div>
+      <div class="range-group" id="graphRangeGroup">
+        <button type="button" class="range-btn active" data-range="14">14日</button>
+        <button type="button" class="range-btn" data-range="30">30日</button>
+        <button type="button" class="range-btn" data-range="2m">2か月</button>
+        <button type="button" class="range-btn" data-range="6m">6か月</button>
+        <button type="button" class="range-btn" data-range="1y">1年間</button>
+        <button type="button" class="range-btn" data-range="month">表示月</button>
+      </div>
+
+      <div class="mode-switch" id="graphModeGroup">
+        <button type="button" class="mode-btn active" data-mode="overall">体調＋気分（平均）</button>
+        <button type="button" class="mode-btn" data-mode="moodSlots">気分（朝・昼・晩）</button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-box">
+          <div class="label">体調 平均</div>
+          <div class="val" id="avgBody" style="color: var(--body-color);">-</div>
+          <div class="sub" id="cntBody"></div>
+        </div>
+        <div class="summary-box">
+          <div class="label">気分 平均</div>
+          <div class="val" id="avgMood" style="color: var(--mood-color);">-</div>
+          <div class="sub" id="cntMood"></div>
+        </div>
+        <div class="summary-box">
+          <div class="label">服薬（済/記録）</div>
+          <div class="val" id="medRate" style="color: var(--med-yes);">-</div>
+          <div class="sub" id="cntMissing"></div>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-box">
+          <div class="label">気分 朝平均</div>
+          <div class="val" id="avgMorning" style="color: var(--morning-color);">-</div>
+          <div class="sub" id="cntMorning"></div>
+        </div>
+        <div class="summary-box">
+          <div class="label">気分 昼平均</div>
+          <div class="val" id="avgNoon" style="color: var(--noon-color);">-</div>
+          <div class="sub" id="cntNoon"></div>
+        </div>
+        <div class="summary-box">
+          <div class="label">気分 晩平均</div>
+          <div class="val" id="avgNight" style="color: var(--night-color);">-</div>
+          <div class="sub" id="cntNight"></div>
+        </div>
+      </div>
+
+      <div class="chart-legend" id="chartLegend"></div>
+      <div class="chart-wrap" id="chartWrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">期間内の備考メモ</div>
+      <div class="memo-list" id="graphMemoList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">期間内の記録一覧</div>
+      <div class="table-wrap" id="graphTableWrap"></div>
+    </div>
+  </section>
+
+  <!-- Gemini共有・管理タブ -->
+  <section class="panel" id="panel-share">
+    <div class="card">
+      <div class="card-title">Gemini共有用テキスト</div>
+      <div class="range-group" id="shareRangeGroup">
+        <button type="button" class="range-btn active" data-range="all">すべて</button>
+        <button type="button" class="range-btn" data-range="7">7日</button>
+        <button type="button" class="range-btn" data-range="14">14日</button>
+        <button type="button" class="range-btn" data-range="30">30日</button>
+        <button type="button" class="range-btn" data-range="2m">2か月</button>
+        <button type="button" class="range-btn" data-range="6m">6か月</button>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="optIncludePrompt" checked>
+        <span>先頭に分析の依頼文をつける</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="optIncludeSummary" checked>
+        <span>時間帯別・曜日別の集計を添える</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="optIncludeMemo" checked>
+        <span>備考欄の内容を含める</span>
+      </label>
+
+      <div class="share-meta" id="shareMetaLabel"></div>
+      <textarea id="sharePreview" class="preview-box" readonly></textarea>
+
+      <div class="actions-row">
+        <button type="button" class="btn-primary" id="copyShareBtn">Gemini用にコピー</button>
+        <button type="button" class="btn-secondary" id="downloadMdBtn">.md保存</button>
+      </div>
+      <div class="status-msg" id="shareStatus" aria-live="polite"></div>
+      <p class="notice" style="margin-top: 8px;">
+        コピーした内容をGeminiに貼り付けるか、長期間で貼り付けが重いときは「.md保存」したファイルをGeminiに添付して使えます。共有した内容はGoogleに送信されます。治療や薬の調整にかかわる判断は、必ず主治医や薬剤師に確認してください。
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>OneDrive保存・バックアップと復元</span>
+        <span class="field-hint" id="lastBackupLabel"></span>
+      </div>
+      <div class="stack-btns">
+        <button type="button" class="btn-primary" id="shareJsonBtn">OneDriveへ送る（共有メニュー／JSON）</button>
+        <button type="button" class="btn-secondary" id="exportJsonBtn">端末へ直接保存（JSON）</button>
+        <button type="button" class="btn-secondary" id="importJsonBtn">バックアップから復元（JSON）</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;">
+      </div>
+      <div class="status-msg" id="backupStatus" aria-live="polite"></div>
+      <p class="notice" style="margin-top: 6px;">
+        スマホでは「OneDriveへ送る」から OneDrive の「○受け渡し/入力」に保存すると、PCのAntigravityでそのまま分析でき、バックアップにもなります。ブラウザの履歴やサイトデータを消去すると端末内の記録が消えるため、定期的な保存をおすすめします。
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">動作確認用の仮データ</div>
+      <p class="notice" style="margin-bottom: 10px;">
+        グラフやGemini共有の動きをすぐ試したいときに、14日分（朝・昼・晩の気分入り）の仮データを入れられます。本人の記録が入っている日は上書きせず、仮データだけまとめて消せます。
+      </p>
+      <div class="actions-row">
+        <button type="button" class="btn-secondary" style="flex:1;" id="loadSampleBtn">仮データを入れる</button>
+        <button type="button" class="btn-danger" id="clearSampleBtn">仮データだけ消す</button>
+      </div>
+      <div class="status-msg" id="sampleStatus" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <div class="footer-note">
+    外部通信なし・端末内保存（試作版）
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "health_calendar_log_v1";
+  var META_KEY = "health_calendar_meta_v1";
+  var WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+  var MED_LABELS = { yes: "飲んだ", part: "一部飲んだ", no: "飲んでない" };
+
+  var state = {
+    records: {},
+    viewYear: 0,
+    viewMonth: 0, // 0-11
+    selectedDate: "",
+    draftBody: null,
+    draftMoodMorning: null,
+    draftMoodNoon: null,
+    draftMoodNight: null,
+    draftLegacyMood: null,
+    draftMed: "",
+    graphRange: "14",
+    graphMode: "overall",
+    shareRange: "all"
+  };
+
+  function pad2(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function toDateKey(d) {
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+
+  function parseDateKey(key) {
+    var parts = key.split("-");
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  }
+
+  function formatDateJp(key) {
+    var d = parseDateKey(key);
+    return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日（" + WEEKDAYS[d.getDay()] + "）";
+  }
+
+  function formatShortDate(key) {
+    var d = parseDateKey(key);
+    return (d.getMonth() + 1) + "/" + d.getDate();
+  }
+
+  function formatPeriodDate(key, withYear) {
+    var d = parseDateKey(key);
+    return (withYear ? d.getFullYear() + "/" : "") + (d.getMonth() + 1) + "/" + d.getDate();
+  }
+
+  function addDays(key, delta) {
+    var d = parseDateKey(key);
+    d.setDate(d.getDate() + delta);
+    return toDateKey(d);
+  }
+
+  function subtractMonths(key, months) {
+    var d = parseDateKey(key);
+    var targetYear = d.getFullYear();
+    var targetMonth = d.getMonth() - months;
+    var lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+    var day = Math.min(d.getDate(), lastDay);
+    return toDateKey(new Date(targetYear, targetMonth, day));
+  }
+
+  function todayKey() {
+    return toDateKey(new Date());
+  }
+
+  function countCalendarDays(startKey, endKey) {
+    var s = parseDateKey(startKey);
+    var e = parseDateKey(endKey);
+    return Math.round((e.getTime() - s.getTime()) / 86400000) + 1;
+  }
+
+  function getMoodSlotCount(rec) {
+    if (!rec) return 0;
+    var cnt = 0;
+    if (typeof rec.moodMorning === "number") cnt++;
+    if (typeof rec.moodNoon === "number") cnt++;
+    if (typeof rec.moodNight === "number") cnt++;
+    return cnt;
+  }
+
+  function hasSlotMood(rec) {
+    return getMoodSlotCount(rec) > 0;
+  }
+
+  function isPartialMood(rec) {
+    var cnt = getMoodSlotCount(rec);
+    return cnt === 1 || cnt === 2;
+  }
+
+  function getMoodAvg(rec) {
+    if (!rec) return null;
+    var vals = [];
+    if (typeof rec.moodMorning === "number") vals.push(rec.moodMorning);
+    if (typeof rec.moodNoon === "number") vals.push(rec.moodNoon);
+    if (typeof rec.moodNight === "number") vals.push(rec.moodNight);
+    if (vals.length > 0) {
+      var sum = 0;
+      for (var i = 0; i < vals.length; i++) sum += vals[i];
+      return sum / vals.length;
+    }
+    if (typeof rec.mood === "number") return rec.mood;
+    return null;
+  }
+
+  function formatCompactNum(num) {
+    var rounded = Math.round(num * 10) / 10;
+    return rounded % 1 === 0 ? String(rounded) : rounded.toFixed(1);
+  }
+
+  function formatMoodSlotsText(rec) {
+    if (!rec) return "-";
+    if (hasSlotMood(rec)) {
+      var m = typeof rec.moodMorning === "number" ? String(rec.moodMorning) : "-";
+      var n = typeof rec.moodNoon === "number" ? String(rec.moodNoon) : "-";
+      var e = typeof rec.moodNight === "number" ? String(rec.moodNight) : "-";
+      return m + " / " + n + " / " + e;
+    }
+    if (typeof rec.mood === "number") return "旧:" + rec.mood;
+    return "-";
+  }
+
+  function loadStorage() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        return parsed;
+      }
+    } catch (e) {
+      // 読み込み失敗時は空から開始
+    }
+    return {};
+  }
+
+  function saveStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function loadMeta() {
+    try {
+      var raw = localStorage.getItem(META_KEY);
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === "object") ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveLastBackupNow() {
+    try {
+      var meta = loadMeta();
+      meta.lastBackupDate = todayKey();
+      localStorage.setItem(META_KEY, JSON.stringify(meta));
+    } catch (e) {
+      // 無視
+    }
+    updateBackupLabel();
+    updateCountLabel();
+  }
+
+  function updateBackupLabel() {
+    var el = document.getElementById("lastBackupLabel");
+    if (!el) return;
+    var meta = loadMeta();
+    el.textContent = meta.lastBackupDate
+      ? ("前回保存：" + formatPeriodDate(meta.lastBackupDate, true))
+      : "前回保存：未実施";
+  }
+
+  function updateCountLabel() {
+    var keys = Object.keys(state.records);
+    var sampleCount = 0;
+    for (var i = 0; i < keys.length; i++) {
+      if (state.records[keys[i]] && state.records[keys[i]].isSample) {
+        sampleCount++;
+      }
+    }
+    var realCount = keys.length - sampleCount;
+    var text = "記録：" + realCount + "日分";
+    if (sampleCount > 0) {
+      text += "（仮データ " + sampleCount + "日分）";
+    }
+    if (realCount >= 3) {
+      var meta = loadMeta();
+      if (!meta.lastBackupDate) {
+        text += " ｜ 未バックアップ";
+      } else {
+        var diffDays = countCalendarDays(meta.lastBackupDate, todayKey()) - 1;
+        if (diffDays >= 14) {
+          text += " ｜ 前回保存から" + diffDays + "日";
+        }
+      }
+    }
+    document.getElementById("recordCountLabel").textContent = text;
+  }
+
+  function selectDate(key) {
+    state.selectedDate = key;
+    var d = parseDateKey(key);
+    state.viewYear = d.getFullYear();
+    state.viewMonth = d.getMonth();
+    loadDraftFromSelected();
+    renderCalendar();
+    renderForm();
+    document.getElementById("entryStatus").textContent = "";
+  }
+
+  function loadDraftFromSelected() {
+    var rec = state.records[state.selectedDate];
+    if (rec) {
+      state.draftBody = typeof rec.body === "number" ? rec.body : null;
+      state.draftMoodMorning = typeof rec.moodMorning === "number" ? rec.moodMorning : null;
+      state.draftMoodNoon = typeof rec.moodNoon === "number" ? rec.moodNoon : null;
+      state.draftMoodNight = typeof rec.moodNight === "number" ? rec.moodNight : null;
+      state.draftLegacyMood = (!hasSlotMood(rec) && typeof rec.mood === "number") ? rec.mood : null;
+      state.draftMed = rec.med || "";
+      document.getElementById("memoInput").value = rec.memo || "";
+    } else {
+      state.draftBody = null;
+      state.draftMoodMorning = null;
+      state.draftMoodNoon = null;
+      state.draftMoodNight = null;
+      state.draftLegacyMood = null;
+      state.draftMed = "";
+      document.getElementById("memoInput").value = "";
+    }
+  }
+
+  function renderCalendar() {
+    var y = state.viewYear;
+    var m = state.viewMonth;
+    document.getElementById("calMonthLabel").textContent = y + "年" + (m + 1) + "月";
+
+    var firstDay = new Date(y, m, 1).getDay();
+    var daysInMonth = new Date(y, m + 1, 0).getDate();
+    var grid = document.getElementById("calGrid");
+    grid.innerHTML = "";
+
+    var tKey = todayKey();
+
+    for (var i = 0; i < firstDay; i++) {
+      var emptyCell = document.createElement("div");
+      emptyCell.className = "cal-cell empty";
+      grid.appendChild(emptyCell);
+    }
+
+    for (var day = 1; day <= daysInMonth; day++) {
+      var key = y + "-" + pad2(m + 1) + "-" + pad2(day);
+      var dow = (firstDay + day - 1) % 7;
+      var rec = state.records[key];
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cal-cell";
+      if (dow === 0) btn.classList.add("sun");
+      if (dow === 6) btn.classList.add("sat");
+      if (key === tKey) btn.classList.add("today");
+      if (key === state.selectedDate) btn.classList.add("selected");
+      btn.setAttribute("data-date", key);
+
+      var numEl = document.createElement("div");
+      numEl.className = "cal-day-num";
+      numEl.textContent = String(day);
+      btn.appendChild(numEl);
+
+      var marks = document.createElement("div");
+      marks.className = "cal-marks";
+
+      if (rec) {
+        var scores = document.createElement("div");
+        scores.className = "cal-scores";
+        if (typeof rec.body === "number") {
+          var bSpan = document.createElement("span");
+          bSpan.className = "score-pill body";
+          bSpan.textContent = String(rec.body);
+          scores.appendChild(bSpan);
+        }
+        var mAvg = getMoodAvg(rec);
+        if (mAvg !== null) {
+          var mSpan = document.createElement("span");
+          mSpan.className = "score-pill mood";
+          mSpan.textContent = formatCompactNum(mAvg);
+          scores.appendChild(mSpan);
+        }
+        marks.appendChild(scores);
+
+        var sub = document.createElement("div");
+        sub.className = "cal-submarks";
+        if (rec.med === "yes" || rec.med === "part" || rec.med === "no") {
+          var dot = document.createElement("span");
+          dot.className = "dot-med " + rec.med;
+          sub.appendChild(dot);
+        }
+        if (rec.memo && rec.memo.trim() !== "") {
+          var mdot = document.createElement("span");
+          mdot.className = "dot-memo";
+          sub.appendChild(mdot);
+        }
+        marks.appendChild(sub);
+      }
+
+      btn.appendChild(marks);
+      btn.addEventListener("click", (function (k) {
+        return function () { selectDate(k); };
+      })(key));
+
+      grid.appendChild(btn);
+    }
+  }
+
+  function syncRatingButtons(selector, activeVal, activeClass) {
+    var btns = document.querySelectorAll(selector);
+    for (var i = 0; i < btns.length; i++) {
+      var v = Number(btns[i].getAttribute("data-val"));
+      btns[i].classList.toggle(activeClass, activeVal === v);
+    }
+  }
+
+  function renderForm() {
+    var rec = state.records[state.selectedDate];
+    var labelEl = document.getElementById("selectedDateLabel");
+    labelEl.textContent = formatDateJp(state.selectedDate);
+    if (rec && rec.isSample) {
+      var badge = document.createElement("span");
+      badge.className = "sample-badge";
+      badge.textContent = "仮データ";
+      labelEl.appendChild(badge);
+    }
+
+    syncRatingButtons("#bodyGroup .rating-btn", state.draftBody, "active-body");
+    syncRatingButtons("#moodMorningGroup .rating-btn", state.draftMoodMorning, "active-morning");
+    syncRatingButtons("#moodNoonGroup .rating-btn", state.draftMoodNoon, "active-noon");
+    syncRatingButtons("#moodNightGroup .rating-btn", state.draftMoodNight, "active-night");
+
+    var legacyEl = document.getElementById("legacyMoodNote");
+    var hasAnyDraftSlot = state.draftMoodMorning !== null || state.draftMoodNoon !== null || state.draftMoodNight !== null;
+    if (state.draftLegacyMood !== null && !hasAnyDraftSlot) {
+      legacyEl.style.display = "block";
+      legacyEl.textContent = "変更前の気分記録（" + state.draftLegacyMood + "）があります。朝・昼・晩を選んで保存すると更新されます。";
+    } else {
+      legacyEl.style.display = "none";
+      legacyEl.textContent = "";
+    }
+
+    var medBtns = document.querySelectorAll("#medGroup .med-btn");
+    for (var k = 0; k < medBtns.length; k++) {
+      var medv = medBtns[k].getAttribute("data-val");
+      medBtns[k].classList.remove("active-yes", "active-part", "active-no");
+      if (state.draftMed === medv) {
+        medBtns[k].classList.add("active-" + medv);
+      }
+    }
+
+    document.getElementById("deleteEntryBtn").disabled = !rec;
+    document.getElementById("deleteEntryBtn").style.opacity = rec ? "1" : "0.45";
+  }
+
+  function saveCurrentEntry() {
+    var memo = document.getElementById("memoInput").value.trim();
+    var hasAnyMood = state.draftMoodMorning !== null || state.draftMoodNoon !== null || state.draftMoodNight !== null;
+    if (state.draftBody === null && !hasAnyMood && state.draftLegacyMood === null && !state.draftMed && memo === "") {
+      document.getElementById("entryStatus").textContent = "体調・気分・服薬・備考のいずれかを入力してください。";
+      return;
+    }
+
+    var entry = {
+      body: state.draftBody,
+      moodMorning: state.draftMoodMorning,
+      moodNoon: state.draftMoodNoon,
+      moodNight: state.draftMoodNight,
+      med: state.draftMed,
+      memo: memo,
+      updatedAt: new Date().toISOString()
+    };
+    if (!hasAnyMood && state.draftLegacyMood !== null) {
+      entry.mood = state.draftLegacyMood;
+    }
+
+    state.records[state.selectedDate] = entry;
+    var ok = saveStorage();
+    updateCountLabel();
+    renderCalendar();
+    renderForm();
+    document.getElementById("entryStatus").textContent = ok
+      ? formatShortDate(state.selectedDate) + " の記録を保存しました。"
+      : "保存に失敗しました。ブラウザの保存設定を確認してください。";
+  }
+
+  function deleteCurrentEntry() {
+    if (!state.records[state.selectedDate]) return;
+    if (!window.confirm(formatDateJp(state.selectedDate) + " の記録を削除しますか。")) return;
+    delete state.records[state.selectedDate];
+    saveStorage();
+    loadDraftFromSelected();
+    updateCountLabel();
+    renderCalendar();
+    renderForm();
+    document.getElementById("entryStatus").textContent = "記録を削除しました。";
+  }
+
+  function getDateListForRange(rangeType) {
+    var list = [];
+    if (rangeType === "month") {
+      var days = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+      for (var d = 1; d <= days; d++) {
+        list.push(state.viewYear + "-" + pad2(state.viewMonth + 1) + "-" + pad2(d));
+      }
+      return list;
+    }
+    if (rangeType === "all") {
+      return Object.keys(state.records).sort();
+    }
+    if (rangeType === "2m" || rangeType === "6m" || rangeType === "1y") {
+      var months = rangeType === "2m" ? 2 : (rangeType === "6m" ? 6 : 12);
+      var endKey = todayKey();
+      var cur = subtractMonths(endKey, months);
+      while (cur <= endKey) {
+        list.push(cur);
+        cur = addDays(cur, 1);
+      }
+      return list;
+    }
+    var count = Number(rangeType) || 7;
+    var end = todayKey();
+    for (var i = count - 1; i >= 0; i--) {
+      list.push(addDays(end, -i));
+    }
+    return list;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderGraph() {
+    var dateKeys = getDateListForRange(state.graphRange);
+    var crossYear = dateKeys.length > 0 && dateKeys[0].slice(0, 4) !== dateKeys[dateKeys.length - 1].slice(0, 4);
+    var periodLabel = dateKeys.length > 0
+      ? formatPeriodDate(dateKeys[0], crossYear) + " 〜 " + formatPeriodDate(dateKeys[dateKeys.length - 1], crossYear)
+      : "記録なし";
+    document.getElementById("graphPeriodLabel").textContent = periodLabel;
+
+    var bodySum = 0, bodyCnt = 0;
+    var moodSum = 0, moodCnt = 0;
+    var mSum = 0, mCnt = 0;
+    var nSum = 0, nCnt = 0;
+    var eSum = 0, eCnt = 0;
+    var medYes = 0, medRecorded = 0;
+    var memoItems = [];
+    var tableRows = [];
+
+    for (var i = 0; i < dateKeys.length; i++) {
+      var k = dateKeys[i];
+      var r = state.records[k];
+      if (!r) continue;
+      if (typeof r.body === "number") { bodySum += r.body; bodyCnt++; }
+      var mAvg = getMoodAvg(r);
+      if (mAvg !== null) { moodSum += mAvg; moodCnt++; }
+      if (typeof r.moodMorning === "number") { mSum += r.moodMorning; mCnt++; }
+      if (typeof r.moodNoon === "number") { nSum += r.moodNoon; nCnt++; }
+      if (typeof r.moodNight === "number") { eSum += r.moodNight; eCnt++; }
+      if (r.med === "yes" || r.med === "part" || r.med === "no") {
+        medRecorded++;
+        if (r.med === "yes") medYes++;
+      }
+      if (r.memo && r.memo.trim() !== "") {
+        memoItems.push({ date: k, rec: r });
+      }
+      tableRows.push({ date: k, rec: r });
+    }
+
+    document.getElementById("avgBody").textContent = bodyCnt > 0 ? (bodySum / bodyCnt).toFixed(1) : "-";
+    document.getElementById("cntBody").textContent = bodyCnt > 0 ? (bodyCnt + "日分") : "記録なし";
+    document.getElementById("avgMood").textContent = moodCnt > 0 ? (moodSum / moodCnt).toFixed(1) : "-";
+    document.getElementById("cntMood").textContent = moodCnt > 0 ? (moodCnt + "日分") : "記録なし";
+    document.getElementById("medRate").textContent = medRecorded > 0 ? (medYes + "/" + medRecorded + "日") : "-";
+    var missingDaysCount = dateKeys.length - tableRows.length;
+    document.getElementById("cntMissing").textContent = "未記入 " + missingDaysCount + "日";
+    document.getElementById("avgMorning").textContent = mCnt > 0 ? (mSum / mCnt).toFixed(1) : "-";
+    document.getElementById("cntMorning").textContent = mCnt > 0 ? (mCnt + "日分") : "記録なし";
+    document.getElementById("avgNoon").textContent = nCnt > 0 ? (nSum / nCnt).toFixed(1) : "-";
+    document.getElementById("cntNoon").textContent = nCnt > 0 ? (nCnt + "日分") : "記録なし";
+    document.getElementById("avgNight").textContent = eCnt > 0 ? (eSum / eCnt).toFixed(1) : "-";
+    document.getElementById("cntNight").textContent = eCnt > 0 ? (eCnt + "日分") : "記録なし";
+
+    var legendEl = document.getElementById("chartLegend");
+    if (state.graphMode === "overall") {
+      legendEl.innerHTML = ''
+        + '<span><span class="line-swatch" style="background: var(--body-color);"></span>体調</span>'
+        + '<span><span class="line-swatch" style="border-top: 3px dashed var(--mood-color); height: 0;"></span>気分(平均)</span>'
+        + '<span><span class="hollow-swatch"></span>一部記入の平均</span>'
+        + '<span class="legend-item"><span class="dot-med yes"></span>服薬済</span>'
+        + '<span class="legend-item"><span class="dot-med part"></span>一部</span>'
+        + '<span class="legend-item"><span class="dot-med no"></span>未服薬</span>';
+    } else {
+      legendEl.innerHTML = ''
+        + '<span><span class="line-swatch" style="background: var(--morning-color);"></span>朝</span>'
+        + '<span><span class="line-swatch" style="border-top: 3px dashed var(--noon-color); height: 0;"></span>昼</span>'
+        + '<span><span class="line-swatch" style="background: var(--night-color);"></span>晩</span>'
+        + '<span class="legend-item"><span class="dot-med yes"></span>服薬済</span>'
+        + '<span class="legend-item"><span class="dot-med part"></span>一部</span>'
+        + '<span class="legend-item"><span class="dot-med no"></span>未服薬</span>';
+    }
+
+    renderSvgChart(dateKeys);
+
+    // 備考メモ一覧
+    var memoWrap = document.getElementById("graphMemoList");
+    if (memoItems.length === 0) {
+      memoWrap.innerHTML = '<div class="empty-note">この期間の備考メモはありません。</div>';
+    } else {
+      var html = "";
+      for (var m = memoItems.length - 1; m >= 0; m--) {
+        var item = memoItems[m];
+        var meta = formatDateJp(item.date);
+        var parts = [];
+        if (typeof item.rec.body === "number") parts.push("体調" + item.rec.body);
+        var slotsText = formatMoodSlotsText(item.rec);
+        if (slotsText !== "-") parts.push("気分(" + slotsText + ")");
+        if (item.rec.med) parts.push("薬:" + (MED_LABELS[item.rec.med] || ""));
+        if (parts.length > 0) meta += " ｜ " + parts.join(" / ");
+        html += '<div class="memo-item">'
+          + '<div class="memo-meta">' + escapeHtml(meta) + '</div>'
+          + '<div>' + escapeHtml(item.rec.memo).replace(/\n/g, "<br>") + '</div>'
+          + '</div>';
+      }
+      memoWrap.innerHTML = html;
+    }
+
+    // 記録一覧テーブル
+    var tableWrap = document.getElementById("graphTableWrap");
+    if (tableRows.length === 0) {
+      tableWrap.innerHTML = '<div class="empty-note">この期間の記録はありません。</div>';
+    } else {
+      var thtml = "<table><thead><tr><th>日付</th><th>体調</th><th>気分(朝/昼/晩)</th><th>服薬</th></tr></thead><tbody>";
+      for (var t = tableRows.length - 1; t >= 0; t--) {
+        var row = tableRows[t];
+        var dObj = parseDateKey(row.date);
+        var dLabel = formatShortDate(row.date) + "(" + WEEKDAYS[dObj.getDay()] + ")";
+        thtml += "<tr>"
+          + "<td>" + escapeHtml(dLabel) + "</td>"
+          + "<td>" + (typeof row.rec.body === "number" ? row.rec.body : "-") + "</td>"
+          + "<td>" + escapeHtml(formatMoodSlotsText(row.rec)) + "</td>"
+          + "<td>" + (row.rec.med ? escapeHtml(MED_LABELS[row.rec.med]) : "-") + "</td>"
+          + "</tr>";
+      }
+      thtml += "</tbody></table>";
+      tableWrap.innerHTML = thtml;
+    }
+  }
+
+  function renderSvgChart(dateKeys) {
+    var wrap = document.getElementById("chartWrap");
+    var n = dateKeys.length;
+    if (n === 0) {
+      wrap.innerHTML = '<div class="empty-note">表示できる期間がありません。</div>';
+      return;
+    }
+
+    var W = 340;
+    var H = 248;
+    var padL = 34;
+    var padR = 16;
+    var padT = 18;
+    var plotH = 152;
+    var plotW = W - padL - padR;
+    var medY = padT + plotH + 26;
+    var labelY = H - 10;
+
+    function xAt(idx) {
+      if (n === 1) return padL + plotW / 2;
+      return padL + (plotW * idx) / (n - 1);
+    }
+
+    function yAt(val) {
+      return padT + plotH - ((val - 1) / 4) * plotH;
+    }
+
+    var svg = [];
+    svg.push('<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="体調と気分の推移グラフ">');
+
+    for (var v = 1; v <= 5; v++) {
+      var y = yAt(v);
+      svg.push('<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#e4e6e1" stroke-width="1" />');
+      svg.push('<text x="' + (padL - 8) + '" y="' + (y + 5).toFixed(1) + '" text-anchor="end" font-size="14" fill="#596066">' + v + '</text>');
+    }
+
+    svg.push('<line x1="' + padL + '" y1="' + (medY - 12) + '" x2="' + (W - padR) + '" y2="' + (medY - 12) + '" stroke="#eceee9" stroke-width="1" />');
+    svg.push('<text x="' + (padL - 6) + '" y="' + (medY + 5) + '" text-anchor="end" font-size="13" fill="#596066">薬</text>');
+
+    function drawSeries(getter, label, color, dashStyle, shape, partialChecker) {
+      var pts = [];
+      for (var i = 0; i < n; i++) {
+        var r = state.records[dateKeys[i]];
+        var val = getter(r);
+        if (typeof val === "number") {
+          var isPart = partialChecker ? partialChecker(r) : false;
+          var slotCnt = isPart ? getMoodSlotCount(r) : 0;
+          pts.push({ idx: i, x: xAt(i), y: yAt(val), val: val, date: dateKeys[i], isPartial: isPart, slotCnt: slotCnt });
+        }
+      }
+      var lineW = n > 200 ? "1.4" : (n > 90 ? "1.8" : (n > 45 ? "2.0" : "2.4"));
+      for (var p = 1; p < pts.length; p++) {
+        var prev = pts[p - 1];
+        var curr = pts[p];
+        var missingDays = curr.idx - prev.idx - 1;
+        // 3日以上空いた区間は線を結ばず途切れさせる
+        if (missingDays >= 3) continue;
+        var isShortGap = missingDays >= 1;
+        var dashAttr = isShortGap ? ' stroke-dasharray="2,3"' : (dashStyle ? (' stroke-dasharray="' + dashStyle + '"') : '');
+        var opacity = isShortGap ? '0.45' : '0.95';
+        svg.push('<line x1="' + prev.x.toFixed(1) + '" y1="' + prev.y.toFixed(1)
+          + '" x2="' + curr.x.toFixed(1) + '" y2="' + curr.y.toFixed(1)
+          + '" stroke="' + color + '" stroke-width="' + lineW + '" stroke-opacity="' + opacity + '"' + dashAttr + ' />');
+      }
+      var rSize = n > 200 ? 1.2 : (n > 90 ? 1.6 : (n > 45 ? 2.1 : (n > 20 ? 3.0 : 4.2)));
+      var ptStroke = n > 90 ? "0" : (n > 45 ? "0.6" : "1");
+      for (var q = 0; q < pts.length; q++) {
+        var pt = pts[q];
+        var tip = formatShortDate(pt.date) + " " + label + ":" + formatCompactNum(pt.val)
+          + (pt.isPartial ? ("（" + pt.slotCnt + "/3項目）") : "");
+        var fillCol = pt.isPartial ? "#ffffff" : color;
+        var strokeCol = pt.isPartial ? color : "#ffffff";
+        var strokeW = pt.isPartial ? (n > 200 ? "0.8" : (n > 90 ? "1.0" : "1.6")) : ptStroke;
+        if (shape === "square") {
+          var s = rSize * 1.7;
+          svg.push('<rect x="' + (pt.x - s / 2).toFixed(1) + '" y="' + (pt.y - s / 2).toFixed(1)
+            + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1)
+            + '" fill="' + fillCol + '" stroke="' + strokeCol + '" stroke-width="' + strokeW + '"><title>' + tip + '</title></rect>');
+        } else if (shape === "diamond") {
+          var d = rSize * 1.25;
+          var pStr = pt.x.toFixed(1) + "," + (pt.y - d).toFixed(1) + " "
+            + (pt.x + d).toFixed(1) + "," + pt.y.toFixed(1) + " "
+            + pt.x.toFixed(1) + "," + (pt.y + d).toFixed(1) + " "
+            + (pt.x - d).toFixed(1) + "," + pt.y.toFixed(1);
+          svg.push('<polygon points="' + pStr + '" fill="' + fillCol + '" stroke="' + strokeCol + '" stroke-width="' + strokeW + '"><title>' + tip + '</title></polygon>');
+        } else {
+          svg.push('<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1)
+            + '" r="' + rSize + '" fill="' + fillCol + '" stroke="' + strokeCol + '" stroke-width="' + strokeW + '"><title>' + tip + '</title></circle>');
+        }
+      }
+    }
+
+    if (state.graphMode === "overall") {
+      drawSeries(function (r) { return r && typeof r.body === "number" ? r.body : null; }, "体調", "#3a7670", "", "circle", null);
+      drawSeries(function (r) { return getMoodAvg(r); }, "気分平均", "#556b8d", "5,3", "square", isPartialMood);
+    } else {
+      drawSeries(function (r) { return r && typeof r.moodMorning === "number" ? r.moodMorning : null; }, "朝", "#678159", "", "circle", null);
+      drawSeries(function (r) { return r && typeof r.moodNoon === "number" ? r.moodNoon : null; }, "昼", "#96773a", "5,3", "diamond", null);
+      drawSeries(function (r) { return r && typeof r.moodNight === "number" ? r.moodNight : null; }, "晩", "#556b8d", "", "square", null);
+    }
+
+    // 服薬表示（短期は丸点、長期は重ならない縦バー）
+    var medR = n > 20 ? 3.2 : 4.5;
+    var barW = Math.max(1.0, Math.min(3.8, (plotW / n) * 0.85));
+    for (var i = 0; i < n; i++) {
+      var rec = state.records[dateKeys[i]];
+      if (!rec || !rec.med) continue;
+      var cx = xAt(i);
+      var mColor = rec.med === "yes" ? "#4d7c5d" : (rec.med === "part" ? "#9c7b38" : "#8f5b5b");
+      var mTip = formatShortDate(dateKeys[i]) + " 服薬:" + (MED_LABELS[rec.med] || "");
+      if (n > 45) {
+        svg.push('<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + (medY - 5) + '" width="' + barW.toFixed(1) + '" height="10" rx="0.8" fill="' + mColor + '"><title>' + mTip + '</title></rect>');
+      } else {
+        svg.push('<circle cx="' + cx.toFixed(1) + '" cy="' + medY + '" r="' + medR + '" fill="' + mColor + '"><title>' + mTip + '</title></circle>');
+      }
+    }
+
+    var tickIndices = [];
+    if (n <= 7) {
+      for (var a = 0; a < n; a++) {
+        if (a === 0 || a === n - 1 || a % 2 === 0) tickIndices.push(a);
+      }
+    } else {
+      var steps = 4;
+      for (var s = 0; s <= steps; s++) {
+        var idx = Math.round((s * (n - 1)) / steps);
+        if (tickIndices.indexOf(idx) === -1) tickIndices.push(idx);
+      }
+    }
+
+    for (var ti = 0; ti < tickIndices.length; ti++) {
+      var idx2 = tickIndices[ti];
+      var tx = xAt(idx2);
+      var anchor = idx2 === 0 ? "start" : (idx2 === n - 1 ? "end" : "middle");
+      svg.push('<text x="' + tx.toFixed(1) + '" y="' + labelY + '" text-anchor="' + anchor + '" font-size="13" fill="#596066">' + formatShortDate(dateKeys[idx2]) + '</text>');
+    }
+
+    svg.push("</svg>");
+    wrap.innerHTML = svg.join("");
+  }
+
+  function buildShareText() {
+    var keys = getDateListForRange(state.shareRange);
+    var includePrompt = document.getElementById("optIncludePrompt").checked;
+    var includeSummary = document.getElementById("optIncludeSummary").checked;
+    var includeMemo = document.getElementById("optIncludeMemo").checked;
+
+    var rows = [];
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var r = state.records[k];
+      if (!r) continue;
+      rows.push({ date: k, rec: r });
+    }
+
+    var lines = [];
+    if (includePrompt) {
+      lines.push("以下は自分の体調・気分（朝・昼・晩）・服薬の記録です。");
+      lines.push("気分が上下する周期（週や月ごとの波、曜日による違いなど）や、朝・昼・晩の時間帯による変化、体調・服薬・備考との関連を分析してください。");
+      lines.push("記入忘れによる未記入（- や日付の抜け）が含まれます。未記入を0とみなさず、時間帯ごとの記入件数や偏りを踏まえて分析してください。また、記入が抜けやすい時期や時間帯自体に傾向があれば、それも教えてください。");
+      lines.push("なお、診断や薬の調整などの医療上の判断は主治医に相談する前提で、振り返りの参考になる傾向や次回の診察で話すとよさそうな点を挙げてください。");
+      lines.push("");
+    }
+
+    lines.push("【評価の目安】");
+    lines.push("- 体調：1（とてもつらい）〜 5（とても良い）");
+    lines.push("- 気分の落ち込み（朝・昼・晩）：1（落ち込みが強い）〜 5（安定・良い）");
+    lines.push("");
+
+    if (rows.length === 0) {
+      lines.push("（選択した期間に記録がありません）");
+      return { text: lines.join("\n"), count: 0 };
+    }
+
+    if (includeSummary) {
+      var bSum = 0, bCnt = 0;
+      var mSum = 0, mCnt = 0;
+      var nSum = 0, nCnt = 0;
+      var eSum = 0, eCnt = 0;
+      var dowStats = [];
+      for (var w = 0; w < 7; w++) {
+        dowStats.push({ bSum: 0, bCnt: 0, mSum: 0, mCnt: 0 });
+      }
+      for (var s = 0; s < rows.length; s++) {
+        var r2 = rows[s].rec;
+        var dowIdx = parseDateKey(rows[s].date).getDay();
+        if (typeof r2.body === "number") {
+          bSum += r2.body; bCnt++;
+          dowStats[dowIdx].bSum += r2.body; dowStats[dowIdx].bCnt++;
+        }
+        if (typeof r2.moodMorning === "number") { mSum += r2.moodMorning; mCnt++; }
+        if (typeof r2.moodNoon === "number") { nSum += r2.moodNoon; nCnt++; }
+        if (typeof r2.moodNight === "number") { eSum += r2.moodNight; eCnt++; }
+        var avg = getMoodAvg(r2);
+        if (avg !== null) {
+          dowStats[dowIdx].mSum += avg; dowStats[dowIdx].mCnt++;
+        }
+      }
+
+      var spanDays = state.shareRange === "all"
+        ? countCalendarDays(rows[0].date, rows[rows.length - 1].date)
+        : keys.length;
+      var missingSpan = Math.max(0, spanDays - rows.length);
+
+      lines.push("【集計サマリー（" + rows[0].date + " 〜 " + rows[rows.length - 1].date + "）】");
+      lines.push("- 記録状況：" + rows.length + "日記録 ／ 期間" + spanDays + "日中（未記入 " + missingSpan + "日）");
+      lines.push("- 体調平均：" + (bCnt > 0 ? ((bSum / bCnt).toFixed(2) + "（" + bCnt + "日）") : "-"));
+      lines.push("- 気分平均（時間帯別）：朝 " + (mCnt > 0 ? ((mSum / mCnt).toFixed(2) + "（" + mCnt + "日）") : "-")
+        + " ／ 昼 " + (nCnt > 0 ? ((nSum / nCnt).toFixed(2) + "（" + nCnt + "日）") : "-")
+        + " ／ 晩 " + (eCnt > 0 ? ((eSum / eCnt).toFixed(2) + "（" + eCnt + "日）") : "-"));
+
+      var dowParts = [];
+      for (var w2 = 0; w2 < 7; w2++) {
+        var st = dowStats[w2];
+        if (st.bCnt > 0 || st.mCnt > 0) {
+          var bs = st.bCnt > 0 ? ((st.bSum / st.bCnt).toFixed(1) + "[" + st.bCnt + "]") : "-";
+          var ms = st.mCnt > 0 ? ((st.mSum / st.mCnt).toFixed(1) + "[" + st.mCnt + "]") : "-";
+          dowParts.push(WEEKDAYS[w2] + "(体" + bs + "/気" + ms + ")");
+        }
+      }
+      if (dowParts.length > 0) {
+        lines.push("- 曜日別平均（[]は日数）：" + dowParts.join(" "));
+      }
+      lines.push("");
+    }
+
+    lines.push("【日別記録（" + rows[0].date + " 〜 " + rows[rows.length - 1].date + "／" + rows.length + "日分）】");
+    if (includeMemo) {
+      lines.push("| 日付 | 曜 | 体調 | 朝 | 昼 | 晩 | 服薬 | 備考 |");
+      lines.push("|---|---|---|---|---|---|---|---|");
+    } else {
+      lines.push("| 日付 | 曜 | 体調 | 朝 | 昼 | 晩 | 服薬 |");
+      lines.push("|---|---|---|---|---|---|---|");
+    }
+
+    for (var j = 0; j < rows.length; j++) {
+      var item = rows[j];
+      var dow = WEEKDAYS[parseDateKey(item.date).getDay()];
+      var b = typeof item.rec.body === "number" ? String(item.rec.body) : "-";
+      var mm = typeof item.rec.moodMorning === "number" ? String(item.rec.moodMorning) : "-";
+      var mn = typeof item.rec.moodNoon === "number" ? String(item.rec.moodNoon) : "-";
+      var me = typeof item.rec.moodNight === "number" ? String(item.rec.moodNight) : "-";
+      var med = item.rec.med ? (MED_LABELS[item.rec.med] || "-") : "-";
+      var legacyNote = (!hasSlotMood(item.rec) && typeof item.rec.mood === "number") ? ("(旧気分:" + item.rec.mood + ")") : "";
+      if (includeMemo) {
+        var memoRaw = (item.rec.memo || "").replace(/\r?\n/g, " / ").replace(/\|/g, "｜");
+        var memoOut = memoRaw ? (legacyNote ? legacyNote + " " + memoRaw : memoRaw) : (legacyNote || "-");
+        lines.push("| " + item.date + " | " + dow + " | " + b + " | " + mm + " | " + mn + " | " + me + " | " + med + " | " + memoOut + " |");
+      } else {
+        lines.push("| " + item.date + " | " + dow + " | " + b + " | " + mm + " | " + mn + " | " + me + " | " + med + " |");
+      }
+    }
+
+    return { text: lines.join("\n"), count: rows.length };
+  }
+
+  function renderShare() {
+    var result = buildShareText();
+    document.getElementById("sharePreview").value = result.text;
+    document.getElementById("shareMetaLabel").textContent = "対象：" + result.count + "日分 ／ 約" + result.text.length + "文字";
+  }
+
+  function copyShareText() {
+    var text = document.getElementById("sharePreview").value;
+    var statusEl = document.getElementById("shareStatus");
+
+    function fallbackCopy() {
+      var ta = document.getElementById("sharePreview");
+      ta.focus();
+      ta.select();
+      try {
+        var ok = document.execCommand("copy");
+        statusEl.textContent = ok
+          ? "コピーしました。Geminiの入力欄に貼り付けて使えます。"
+          : "自動コピーできませんでした。上の枠内を選んでコピーしてください。";
+      } catch (e) {
+        statusEl.textContent = "自動コピーできませんでした。上の枠内を選んでコピーしてください。";
+      }
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        statusEl.textContent = "コピーしました。Geminiの入力欄に貼り付けて使えます。";
+      }, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    var blob = new Blob([content], { type: mimeType });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function buildBackupPayload() {
+    var realRecords = {};
+    var keys = Object.keys(state.records);
+    var count = 0;
+    for (var i = 0; i < keys.length; i++) {
+      var rec = state.records[keys[i]];
+      if (rec && !rec.isSample) {
+        realRecords[keys[i]] = rec;
+        count++;
+      }
+    }
+    if (count === 0) return null;
+    var stamp = todayKey().replace(/-/g, "");
+    return {
+      count: count,
+      filename: "taicho-backup_" + stamp + ".json",
+      jsonText: JSON.stringify({
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        records: realRecords
+      }, null, 2)
+    };
+  }
+
+  function exportJson() {
+    var statusEl = document.getElementById("backupStatus");
+    var data = buildBackupPayload();
+    if (!data) {
+      statusEl.textContent = "保存対象の本人の記録がまだありません（仮データは除外されます）。";
+      return;
+    }
+    downloadFile(data.filename, data.jsonText, "application/json;charset=utf-8");
+    saveLastBackupNow();
+    statusEl.textContent = data.count + "日分のバックアップを端末へ保存しました。";
+  }
+
+  function shareJsonToOneDrive() {
+    var statusEl = document.getElementById("backupStatus");
+    var data = buildBackupPayload();
+    if (!data) {
+      statusEl.textContent = "保存対象の本人の記録がまだありません（仮データは除外されます）。";
+      return;
+    }
+
+    if (typeof File === "function" && navigator.share && navigator.canShare) {
+      try {
+        var file = new File([data.jsonText], data.filename, { type: "application/json" });
+        if (navigator.canShare({ files: [file] })) {
+          navigator.share({
+            files: [file],
+            title: "体調記録バックアップ",
+            text: "OneDriveの「○受け渡し/入力」に保存できます。"
+          }).then(function () {
+            saveLastBackupNow();
+            statusEl.textContent = data.count + "日分のデータを共有メニューへ渡しました。";
+          }, function (err) {
+            if (err && err.name === "AbortError") {
+              statusEl.textContent = "共有をキャンセルしました。";
+            } else {
+              downloadFile(data.filename, data.jsonText, "application/json;charset=utf-8");
+              saveLastBackupNow();
+              statusEl.textContent = "共有メニューを開けなかったため端末へ保存しました。OneDriveアプリからアップロードしてください。";
+            }
+          });
+          return;
+        }
+      } catch (e) {
+        // 下のダウンロード処理にフォールバック
+      }
+    }
+
+    downloadFile(data.filename, data.jsonText, "application/json;charset=utf-8");
+    saveLastBackupNow();
+    statusEl.textContent = "この環境ではファイル共有に対応していないため端末へ保存しました。OneDriveの「○受け渡し/入力」へ移して使ってください。";
+  }
+
+  function handleImportFile(file) {
+    var statusEl = document.getElementById("backupStatus");
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(String(reader.result || ""));
+        var incoming = data && data.records && typeof data.records === "object" ? data.records : data;
+        if (!incoming || typeof incoming !== "object") {
+          statusEl.textContent = "ファイル形式が正しくありません。";
+          return;
+        }
+        var dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+        var validKeys = [];
+        var keys = Object.keys(incoming);
+        for (var i = 0; i < keys.length; i++) {
+          if (dateRegex.test(keys[i]) && incoming[keys[i]] && typeof incoming[keys[i]] === "object") {
+            validKeys.push(keys[i]);
+          }
+        }
+        if (validKeys.length === 0) {
+          statusEl.textContent = "読み込める記録が見つかりませんでした。";
+          return;
+        }
+        if (!window.confirm(validKeys.length + "日分の記録を読み込みますか（同じ日付がある場合は上書きされます）。")) {
+          return;
+        }
+        for (var j = 0; j < validKeys.length; j++) {
+          var k = validKeys[j];
+          var src = incoming[k];
+          var recObj = {
+            body: typeof src.body === "number" ? src.body : null,
+            moodMorning: typeof src.moodMorning === "number" ? src.moodMorning : null,
+            moodNoon: typeof src.moodNoon === "number" ? src.moodNoon : null,
+            moodNight: typeof src.moodNight === "number" ? src.moodNight : null,
+            med: (src.med === "yes" || src.med === "part" || src.med === "no") ? src.med : "",
+            memo: typeof src.memo === "string" ? src.memo : "",
+            updatedAt: src.updatedAt || new Date().toISOString()
+          };
+          if (!hasSlotMood(recObj) && typeof src.mood === "number") {
+            recObj.mood = src.mood;
+          }
+          state.records[k] = recObj;
+        }
+        saveStorage();
+        updateCountLabel();
+        loadDraftFromSelected();
+        renderCalendar();
+        renderForm();
+        renderGraph();
+        renderShare();
+        statusEl.textContent = validKeys.length + "日分の記録を復元しました。";
+      } catch (e) {
+        statusEl.textContent = "JSONの読み込みに失敗しました。";
+      }
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  function loadSampleData() {
+    // 一部未記入日・1日抜け・3日抜けを含む14日間の見本
+    var samplePattern = [
+      { body: 3, moodMorning: 2, moodNoon: 3, moodNight: 4, med: "yes", memo: "朝は少し重かったが夕方から落ち着いた。" },
+      { body: 4, moodMorning: 3, moodNoon: 4, moodNight: 4, med: "yes", memo: "よく眠れて朝も起きやすかった。" },
+      { body: 3, moodMorning: null, moodNoon: 3, moodNight: 4, med: "yes", memo: "朝は入力し忘れた（一部記入の見本）。" },
+      null,
+      null,
+      null,
+      { body: 2, moodMorning: 2, moodNoon: 2, moodNight: 3, med: "yes", memo: "3日ほど入力が抜けていた。少しだるい。" },
+      { body: 3, moodMorning: 2, moodNoon: 3, moodNight: 4, med: "yes", memo: "午後に15分ほど散歩できた。" },
+      null,
+      { body: 3, moodMorning: 2, moodNoon: null, moodNight: 2, med: "no", memo: "外出先で飲み忘れた。昼は未記入。" },
+      { body: 2, moodMorning: 2, moodNoon: 2, moodNight: 3, med: "yes", memo: "寝つきが悪かった。" },
+      { body: 3, moodMorning: 2, moodNoon: 3, moodNight: 4, med: "yes", memo: "" },
+      { body: 4, moodMorning: 3, moodNoon: 4, moodNight: 5, med: "yes", memo: "よく眠れた。午後から調子が良い。" },
+      { body: 4, moodMorning: 3, moodNoon: 4, moodNight: 4, med: "yes", memo: "落ち着いた一日。" }
+    ];
+    var end = todayKey();
+    var added = 0;
+    for (var i = 0; i < samplePattern.length; i++) {
+      var k = addDays(end, -(samplePattern.length - 1 - i));
+      var sp = samplePattern[i];
+      if (!sp) {
+        if (state.records[k] && state.records[k].isSample) {
+          delete state.records[k];
+        }
+        continue;
+      }
+      if (!state.records[k] || state.records[k].isSample) {
+        state.records[k] = {
+          body: sp.body,
+          moodMorning: sp.moodMorning,
+          moodNoon: sp.moodNoon,
+          moodNight: sp.moodNight,
+          med: sp.med,
+          memo: sp.memo,
+          isSample: true,
+          updatedAt: new Date().toISOString()
+        };
+        added++;
+      }
+    }
+    saveStorage();
+    updateCountLabel();
+    loadDraftFromSelected();
+    renderCalendar();
+    renderForm();
+    renderGraph();
+    renderShare();
+    document.getElementById("sampleStatus").textContent = added > 0
+      ? "未記入の混ざる仮データを" + added + "日分（14日間）入れました。"
+      : "対象の日付にはすでに本人の記録があるため追加しませんでした。";
+  }
+
+  function clearSampleData() {
+    var keys = Object.keys(state.records);
+    var removed = 0;
+    for (var i = 0; i < keys.length; i++) {
+      if (state.records[keys[i]] && state.records[keys[i]].isSample) {
+        delete state.records[keys[i]];
+        removed++;
+      }
+    }
+    saveStorage();
+    updateCountLabel();
+    loadDraftFromSelected();
+    renderCalendar();
+    renderForm();
+    renderGraph();
+    renderShare();
+    document.getElementById("sampleStatus").textContent = removed > 0
+      ? "仮データを" + removed + "日分削除しました。"
+      : "削除対象の仮データはありません。";
+  }
+
+  function switchTab(tabName) {
+    var tabBtns = document.querySelectorAll(".tab-btn");
+    for (var i = 0; i < tabBtns.length; i++) {
+      tabBtns[i].classList.toggle("active", tabBtns[i].getAttribute("data-tab") === tabName);
+    }
+    var panels = document.querySelectorAll(".panel");
+    for (var j = 0; j < panels.length; j++) {
+      panels[j].classList.toggle("active", panels[j].id === "panel-" + tabName);
+    }
+    if (tabName === "graph") renderGraph();
+    if (tabName === "share") renderShare();
+  }
+
+  function bindRatingGroup(selector, stateKey) {
+    var btns = document.querySelectorAll(selector);
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener("click", function () {
+        var v = Number(this.getAttribute("data-val"));
+        state[stateKey] = (state[stateKey] === v) ? null : v;
+        renderForm();
+      });
+    }
+  }
+
+  function bindEvents() {
+    var tabBtns = document.querySelectorAll(".tab-btn");
+    for (var i = 0; i < tabBtns.length; i++) {
+      tabBtns[i].addEventListener("click", function () {
+        switchTab(this.getAttribute("data-tab"));
+      });
+    }
+
+    document.getElementById("jumpTodayBtn").addEventListener("click", function () {
+      selectDate(todayKey());
+      switchTab("calendar");
+    });
+
+    document.getElementById("prevMonthBtn").addEventListener("click", function () {
+      state.viewMonth--;
+      if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
+      renderCalendar();
+    });
+
+    document.getElementById("nextMonthBtn").addEventListener("click", function () {
+      state.viewMonth++;
+      if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
+      renderCalendar();
+    });
+
+    document.getElementById("prevDayBtn").addEventListener("click", function () {
+      selectDate(addDays(state.selectedDate, -1));
+    });
+
+    document.getElementById("nextDayBtn").addEventListener("click", function () {
+      selectDate(addDays(state.selectedDate, 1));
+    });
+
+    bindRatingGroup("#bodyGroup .rating-btn", "draftBody");
+    bindRatingGroup("#moodMorningGroup .rating-btn", "draftMoodMorning");
+    bindRatingGroup("#moodNoonGroup .rating-btn", "draftMoodNoon");
+    bindRatingGroup("#moodNightGroup .rating-btn", "draftMoodNight");
+
+    var medBtns = document.querySelectorAll("#medGroup .med-btn");
+    for (var k = 0; k < medBtns.length; k++) {
+      medBtns[k].addEventListener("click", function () {
+        var v = this.getAttribute("data-val");
+        state.draftMed = (state.draftMed === v) ? "" : v;
+        renderForm();
+      });
+    }
+
+    document.getElementById("saveEntryBtn").addEventListener("click", saveCurrentEntry);
+    document.getElementById("deleteEntryBtn").addEventListener("click", deleteCurrentEntry);
+
+    var gRangeBtns = document.querySelectorAll("#graphRangeGroup .range-btn");
+    for (var g = 0; g < gRangeBtns.length; g++) {
+      gRangeBtns[g].addEventListener("click", function () {
+        state.graphRange = this.getAttribute("data-range");
+        for (var x = 0; x < gRangeBtns.length; x++) {
+          gRangeBtns[x].classList.toggle("active", gRangeBtns[x] === this);
+        }
+        renderGraph();
+      });
+    }
+
+    var gModeBtns = document.querySelectorAll("#graphModeGroup .mode-btn");
+    for (var gm = 0; gm < gModeBtns.length; gm++) {
+      gModeBtns[gm].addEventListener("click", function () {
+        state.graphMode = this.getAttribute("data-mode");
+        for (var xm = 0; xm < gModeBtns.length; xm++) {
+          gModeBtns[xm].classList.toggle("active", gModeBtns[xm] === this);
+        }
+        renderGraph();
+      });
+    }
+
+    var sRangeBtns = document.querySelectorAll("#shareRangeGroup .range-btn");
+    for (var s = 0; s < sRangeBtns.length; s++) {
+      sRangeBtns[s].addEventListener("click", function () {
+        state.shareRange = this.getAttribute("data-range");
+        for (var y = 0; y < sRangeBtns.length; y++) {
+          sRangeBtns[y].classList.toggle("active", sRangeBtns[y] === this);
+        }
+        renderShare();
+      });
+    }
+
+    document.getElementById("optIncludePrompt").addEventListener("change", renderShare);
+    document.getElementById("optIncludeSummary").addEventListener("change", renderShare);
+    document.getElementById("optIncludeMemo").addEventListener("change", renderShare);
+
+    document.getElementById("copyShareBtn").addEventListener("click", copyShareText);
+    document.getElementById("downloadMdBtn").addEventListener("click", function () {
+      var text = document.getElementById("sharePreview").value;
+      var stamp = todayKey().replace(/-/g, "");
+      downloadFile("taicho-share_" + stamp + ".md", text, "text/markdown;charset=utf-8");
+      document.getElementById("shareStatus").textContent = "Markdownファイルとして保存しました。";
+    });
+
+    document.getElementById("shareJsonBtn").addEventListener("click", shareJsonToOneDrive);
+    document.getElementById("exportJsonBtn").addEventListener("click", exportJson);
+    document.getElementById("importJsonBtn").addEventListener("click", function () {
+      document.getElementById("importFileInput").value = "";
+      document.getElementById("importFileInput").click();
+    });
+    document.getElementById("importFileInput").addEventListener("change", function () {
+      if (this.files && this.files[0]) {
+        handleImportFile(this.files[0]);
+      }
+    });
+
+    document.getElementById("loadSampleBtn").addEventListener("click", loadSampleData);
+    document.getElementById("clearSampleBtn").addEventListener("click", clearSampleData);
+  }
+
+  function init() {
+    state.records = loadStorage();
+    bindEvents();
+    updateBackupLabel();
+    updateCountLabel();
+    selectDate(todayKey());
+    renderShare();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
