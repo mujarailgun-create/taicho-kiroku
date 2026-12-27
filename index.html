@@ -1975,9 +1975,7 @@
         var file = new File([data.jsonText], data.filename, { type: "application/json" });
         if (navigator.canShare({ files: [file] })) {
           navigator.share({
-            files: [file],
-            title: "体調記録バックアップ",
-            text: "OneDriveの「○受け渡し/入力」に保存できます。"
+            files: [file]
           }).then(function () {
             saveLastBackupNow();
             statusEl.textContent = data.count + "日分のデータを共有メニューへ渡しました。";
